@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Air Quality Monitoring | LILYGO</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #080d18;
+      color: #e8edf7;
+      min-height: 100vh;
+      padding: 25px;
+    }
+
+    .container {
+      max-width: 1250px;
+      margin: auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .logo h2 {
+      font-size: 23px;
+      font-weight: 600;
+    }
+
+    .logo p {
+      color: #8793aa;
+      font-size: 12px;
+    }
+
+    .status {
+      background: #142b25;
+      color: #4ade80;
+      padding: 9px 16px;
+      border-radius: 30px;
+      font-size: 12px;
+    }
+
+    .hero {
+      background: linear-gradient(120deg, #142b45, #172039);
+      border: 1px solid #293a55;
+      border-radius: 18px;
+      padding: 25px;
+      margin-bottom: 25px;
+    }
+
+    .hero h1 {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      font-size: 13px;
+      color: #a4b1c8;
+    }
+
+    .info {
+      display: flex;
+      gap: 25px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+      font-size: 12px;
+      color: #b6c5d9;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 25px;
+    }
+
+    .card, .chart-card {
+      background: rgba(20, 29, 46, 0.85);
+      border: 1px solid #27364d;
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card h3 {
+      font-size: 12px;
+      color: #98a8c0;
+      font-weight: 400;
+    }
+
+    .value {
+      font-size: 29px;
+      font-weight: 600;
+      margin: 12px 0 5px;
+    }
+
+    .unit {
+      font-size: 12px;
+      color: #8594ab;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .chart-card h3 {
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 250px;
+    }
+
+    footer {
+      text-align: center;
+      color: #66758c;
+      font-size: 11px;
+      padding: 30px 0 10px;
+    }
+
+    @media(max-width: 850px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media(max-width: 550px) {
+      body { padding: 15px; }
+      .charts { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 20px; }
+      .value { font-size: 24px; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <h2>AIR MONITORING</h2>
+      <p>IoT Based Air Quality Monitoring System</p>
+    </div>
+
+    <div class="status" id="status">
+      ● Connecting...
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Air Quality Dashboard</h1>
+    <p>Real-Time Environmental Monitoring System</p>
+
+    <div class="info">
+      <span>Device: LILYGO ESP32</span>
+      <span>Communication: Wi-Fi</span>
+      <span>Channel ID: 3597746</span>
+      <span id="lastUpdate">Last Update: -</span>
+    </div>
+  </section>
+
+  <!-- SENSOR CARDS -->
+
+  <section class="grid">
+
+    <div class="card">
+      <h3>Temperature</h3>
+      <div class="value" id="suhu">--</div>
+      <div class="unit">°C | DHT22</div>
+    </div>
+
+    <div class="card">
+      <h3>Humidity</h3>
+      <div class="value" id="kelembapan">--</div>
+      <div class="unit">% | DHT22</div>
+    </div>
+
+    <div class="card">
+      <h3>Gas Sensor MQ-2</h3>
+      <div class="value" id="mq2">--</div>
+      <div class="unit">ADC Value</div>
+    </div>
+
+    <div class="card">
+      <h3>Air Quality MQ-135</h3>
+      <div class="value" id="mq135">--</div>
+      <div class="unit">ADC Value</div>
+    </div>
+
+  </section>
+
+  <!-- SENSOR CHARTS -->
+
+  <section class="charts">
+
+    <div class="chart-card">
+      <h3>Temperature Monitoring</h3>
+      <div class="chart-container">
+        <canvas id="chartSuhu"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>Humidity Monitoring</h3>
+      <div class="chart-container">
+        <canvas id="chartHumidity"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>MQ-2 Gas Monitoring</h3>
+      <div class="chart-container">
+        <canvas id="chartMQ2"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>MQ-135 Air Quality</h3>
+      <div class="chart-container">
+        <canvas id="chartMQ135"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card" style="grid-column: 1 / -1;">
+      <h3>Dust Monitoring - GP2Y1010AU0F</h3>
+      <div class="chart-container">
+        <canvas id="chartDebu"></canvas>
+      </div>
+    </div>
+
+  </section>
+
+  <footer>
+    Air Quality Monitoring System © 2026
+    <br>
+    Powered by LILYGO ESP32 & ThingSpeak
+  </footer>
+
+</div>
+
+<script>
+
+// ==================================
+// THINGSPEAK CONFIGURATION
+// ==================================
+
+const CHANNEL_ID = "3597746";
+
+// Isi Read API Key jika channel Private.
+// Kosongkan jika channel Public.
+const READ_API_KEY = "JQLKK47AAZF94TPN";
+
+const RESULTS = 20;
+const REFRESH_INTERVAL = 20000;
+
+const API_URL =
+  `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?results=${RESULTS}` +
+  (READ_API_KEY ? `&api_key=${READ_API_KEY}` : "");
+
+// ==================================
+// CHART CONFIGURATION
+// ==================================
+
+Chart.defaults.color = "#9baac0";
+Chart.defaults.font.family = "Poppins";
+
+function createChart(id, label, color) {
+
+  return new Chart(document.getElementById(id), {
+    type: "line",
+
+    data: {
+      labels: [],
+      datasets: [{
+        label: label,
+        data: [],
+        borderColor: color,
+        backgroundColor: color + "22",
+        fill: true,
+        tension: 0.4,
+        borderWidth: 2,
+        pointRadius: 2
+      }]
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      interaction: {
+        intersect: false,
+        mode: "index"
+      },
+
+      plugins: {
+        legend: {
+          display: true
+        }
+      },
+
+      scales: {
+        x: {
+          grid: {
+            color: "#253247"
+          }
+        },
+
+        y: {
+          beginAtZero: false,
+          grid: {
+            color: "#253247"
+          }
+        }
+      }
+    }
+  });
+}
+
+// ==================================
+// CREATE CHARTS
+// ==================================
+
+const charts = {
+  suhu: createChart("chartSuhu", "Suhu (°C)", "#f59e0b"),
+  humidity: createChart("chartHumidity", "Kelembapan (%)", "#38bdf8"),
+  mq2: createChart("chartMQ2", "MQ-2 (ADC)", "#fb7185"),
+  mq135: createChart("chartMQ135", "MQ-135 (ADC)", "#a78bfa"),
+  debu: createChart("chartDebu", "Debu (ADC)", "#34d399")
+};
+
+// ==================================
+// UPDATE DASHBOARD
+// ==================================
+
+async function updateDashboard() {
+
+  const status = document.getElementById("status");
+
+  try {
+
+    const response = await fetch(API_URL);
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+    const feeds = data.feeds || [];
+
+    if (feeds.length === 0) {
+      throw new Error("Belum ada data ThingSpeak");
+    }
+
+    const validFeeds = feeds.filter(f =>
+      f.field1 !== null &&
+      f.field2 !== null &&
+      f.field3 !== null &&
+      f.field4 !== null &&
+      f.field6 !== null
+    );
+
+    if (validFeeds.length === 0) {
+      throw new Error("Data sensor belum lengkap");
+    }
+
+    const latest = validFeeds[validFeeds.length - 1];
+
+    // UPDATE SENSOR CARDS
+
+    document.getElementById("suhu").textContent =
+      Number(latest.field1).toFixed(1);
+
+    document.getElementById("kelembapan").textContent =
+      Number(latest.field2).toFixed(1);
+
+    document.getElementById("mq2").textContent =
+      latest.field4;
+
+    document.getElementById("mq135").textContent =
+      latest.field3;
+
+    document.getElementById("lastUpdate").textContent =
+      "Last Update: " +
+      new Date(latest.created_at).toLocaleString("id-ID");
+
+    // UPDATE CHARTS
+
+    const labels = validFeeds.map(f =>
+      new Date(f.created_at).toLocaleTimeString("id-ID")
+    );
+
+    function updateChart(chart, field) {
+
+      chart.data.labels = labels;
+
+      chart.data.datasets[0].data =
+        validFeeds.map(f => Number(f[field]));
+
+      chart.update("none");
+    }
+
+    updateChart(charts.suhu, "field1");
+    updateChart(charts.humidity, "field2");
+    updateChart(charts.mq2, "field4");
+    updateChart(charts.mq135, "field3");
+    updateChart(charts.debu, "field6");
+
+    status.textContent = "● Connected";
+    status.style.background = "#142b25";
+    status.style.color = "#4ade80";
+
+  } catch (error) {
+
+    console.error("Dashboard Error:", error);
+
+    status.textContent = "● Connection Error";
+    status.style.background = "#3b2027";
+    status.style.color = "#fb7185";
+
+  }
+}
+
+// ==================================
+// INITIALIZE
+// ==================================
+
+updateDashboard();
+
+setInterval(updateDashboard, REFRESH_INTERVAL);
+
+</script>
+</body>
+</html>
